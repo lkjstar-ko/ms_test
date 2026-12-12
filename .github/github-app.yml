@@ -1,0 +1,61 @@
+scripts:
+  - name: Run
+    command: |
+      $ErrorActionPreference = 'Stop'
+      $root = (Get-Location).Path
+      $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 8000)
+      $listener.Start()
+      Write-Host 'Local: http://127.0.0.1:8000'
+      try {
+        while ($true) {
+          $client = $listener.AcceptTcpClient()
+          try {
+            $stream = $client.GetStream()
+            $stream.ReadTimeout = 3000
+            $stream.WriteTimeout = 3000
+            $reader = [System.IO.StreamReader]::new($stream)
+            $request = $reader.ReadLine()
+            if (-not $request) { continue }
+            for ($i = 0; $i -lt 64; $i++) {
+              $line = $reader.ReadLine()
+              if ([string]::IsNullOrEmpty($line)) { break }
+            }
+            $method, $target, $protocol = $request -split ' ', 3
+            $path = ($target -split '\?', 2)[0]
+            $files = @{
+              '/' = @('index.html', 'text/html')
+              '/index.html' = @('index.html', 'text/html')
+              '/style.css' = @('style.css', 'text/css')
+              '/script.js' = @('script.js', 'text/javascript')
+              '/assets/festival-editorial.png' = @('assets\festival-editorial.png', 'image/png')
+              '/assets/PretendardVariable.woff2' = @('assets\PretendardVariable.woff2', 'font/woff2')
+            }
+            $status = '200 OK'
+            $type = 'text/plain'
+            if ($method -notin @('GET', 'HEAD')) {
+              $status = '405 Method Not Allowed'
+              $body = [System.Text.Encoding]::UTF8.GetBytes('Method not allowed')
+            } elseif (-not $files.ContainsKey($path)) {
+              $status = '404 Not Found'
+              $body = [System.Text.Encoding]::UTF8.GetBytes('Not found')
+            } else {
+              $file = $files[$path]
+              $type = $file[1]
+              $body = [System.IO.File]::ReadAllBytes((Join-Path $root $file[0]))
+            }
+            $newline = [string][char]13 + [char]10
+            $headers = @("HTTP/1.1 $status", "Content-Type: $type; charset=utf-8", "Content-Length: $($body.Length)", 'Connection: close', 'Cache-Control: no-store', '', '') -join $newline
+            $bytes = [System.Text.Encoding]::ASCII.GetBytes($headers)
+            $stream.Write($bytes, 0, $bytes.Length)
+            if ($method -ne 'HEAD') { $stream.Write($body, 0, $body.Length) }
+          } catch {
+            Write-Warning $_.Exception.Message
+          } finally {
+            $client.Dispose()
+          }
+        }
+      } finally {
+        $listener.Stop()
+      }
+server_ready_pattern: 'Local:\s+(http://127\.0\.0\.1:8000)'
+auto_open_in_browser: true
