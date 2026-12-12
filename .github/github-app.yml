@@ -25,6 +25,10 @@ scripts:
             $files = @{
               '/' = @('index.html', 'text/html')
               '/index.html' = @('index.html', 'text/html')
+              '/schedule.html' = @('schedule.html', 'text/html')
+              '/booths.html' = @('booths.html', 'text/html')
+              '/sessions.html' = @('sessions.html', 'text/html')
+              '/directions.html' = @('directions.html', 'text/html')
               '/style.css' = @('style.css', 'text/css')
               '/script.js' = @('script.js', 'text/javascript')
               '/assets/festival-editorial.png' = @('assets\festival-editorial.png', 'image/png')

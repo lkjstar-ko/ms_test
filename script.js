@@ -105,7 +105,8 @@ document.addEventListener("keydown", (event) => {
     menuToggle.focus();
   }
 });
-navigationMenu.querySelector("a").addEventListener("click", () => {
+navigationMenu.addEventListener("click", (event) => {
+  if (!event.target.closest("a")) return;
   if (mobileLayout.matches) {
     setMenu(false);
     menuToggle.focus();
@@ -116,5 +117,7 @@ document.querySelectorAll("[data-coming-soon]").forEach((button) => {
 });
 
 setMenu(false);
-updateFestival();
-window.setInterval(updateFestival, 1000);
+if (countdown) {
+  updateFestival();
+  window.setInterval(updateFestival, 1000);
+}
